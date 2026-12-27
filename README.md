@@ -51,7 +51,7 @@ All changes: [release notes 1.6](docs/release-notes/v1.6.md) and [CHANGELOG](CHA
 - **Movies and series.** Rows like *Continue watching*, *Top 10 today* and *Because you watched*, a category view or cinema view, filters by genre, year, rating, country and language. Seasons and episodes side by side on the series page.
 - **Discover.** Answer four questions and get up to five suggestions from your own playlist (with your own TMDB key).
 - **Kids and Anime hubs, smart categories.** Optional extra menu entries and collections built from your playlist.
-- **Sports hub.** Games on now and coming up, schedule, tables, your teams, an archive, and the channels in your playlist that show a game.
+- **Sports Hub** with score alerts, score overlay and game reminders. [Details below](#sports-hub-score-alerts-score-overlay-and-reminders).
 - **Several playlists at once.** Tick them in the playlist button of Movies, Series and Live TV. The same title appears only once.
 - **Downloads.** Save movies and episodes on the device, a USB stick or SD card and watch without internet.
 - **Player.** Audio and subtitle choice (remembered per title), online subtitle search, AC3/E-AC3/DTS sound, skip intro and credits, next episode automatically, other source or quality when a stream fails. HLS, MPEG-DASH and MPEG-TS.
@@ -71,6 +71,21 @@ These are the things that make IPVIO Stream different. Most of them are on by de
 
 Your favourites and history follow you from one device to another, automatically. Turn it on under **Settings > Backup > Google Drive** on each device. Live sync and the daily backup are separate switches. Sign in on the TV with the code it shows, and confirm on your phone at google.com/device; this works on Fire TV too. The app only sees the folder it creates itself in your Drive. Playlists and your API keys are optional, and they are encrypted with a sync password you choose. The parental-control PIN never leaves the device. Full description: [docs/GOOGLE_DRIVE.md](docs/GOOGLE_DRIVE.md).
 
+### Sports Hub: score alerts, score overlay and reminders
+
+Open **Sports** in the menu. Scores, schedules and tables come from public sources (mainly ESPN, unofficial); what you can watch depends on the channels in your playlist.
+
+- **Score alerts:** save your favorite teams and a small card tells you when a game is about to start (about 10 minutes before), when it starts and when the score changes, even while you watch something else. Press **OK** on it to jump to a channel that shows the game.
+- **No spoilers:** IPTV often runs behind, so alerts can wait 0 to 120 seconds (30 s at first). **Hide results** hides scores in the Sports Hub. Alerts can be muted per team or per game.
+- **Score overlay:** a small live score window in a corner of the screen, for your teams or for games you pick on the game page, up to four at once. Choose corner, size and layout.
+- **Remind me:** press the menu key or hold OK on a game or a sports broadcast. You get a reminder about 10 minutes before the start.
+- **The right channel:** the app looks for the game in your TV guide and channel names. If it finds none or the wrong one, use **Assign channel**.
+- **Game page:** events, statistics, lineups and head to head, where the source provides them.
+- **Tabs:** Overview, Live, Schedule, Leagues, Teams, Favorites, Channels and Archive (finished games, if your provider has an archive). **Customize Sports Hub** sets order, size and start tab.
+- **Sports and leagues:** football, US sports, tennis, motorsport, combat sports, golf, cricket, darts, rugby and more. Switch on only what you follow under **Settings > Sports Hub**; newer competitions are off at first.
+
+Alerts and reminders work only while the app is running. Competitions from TheSportsDB have no live minute, so there is often only the final result.
+
 ### Your own API keys for posters, ratings and subtitles
 
 You can add free keys yourself: TMDB and OMDb for posters, descriptions, cast and ratings, MDBList for extra ratings and lists, and SubDL or OpenSubtitles for subtitles. Enter them under **Settings > API keys** and press **Save and check**. Without keys the app still works: Xtream providers supply the data. Instructions are in the [API keys section](#your-own-api-keys-optional) and in [docs/SUBTITLES.md](docs/SUBTITLES.md).
@@ -82,8 +97,6 @@ You can add free keys yourself: TMDB and OMDb for posters, descriptions, cast an
 ### Simple Mode
 
 A very simple interface for people who just want to watch: at most three big areas (TV, Continue watching, Movies and series), no menu and no search. Set it up under **Settings > Simple Mode**. In the player, Up and Down change the channel. Leave it with **Exit Simple Mode** or by holding Back for 10 seconds; the PIN is optional.
-
-![Simple Mode](docs/screenshots/simple-mode.jpg)
 
 ### Your phone as the remote
 
@@ -187,7 +200,7 @@ Ukrainian is almost complete: a few texts still show English. Some newer texts a
 | ![Anime hub](docs/screenshots/anime-hub.jpg)<br>**Anime hub**: optional menu entry with only your anime | ![Sports hub](docs/screenshots/sports-hub.jpg)<br>**Sports hub**: games on now and up next |
 | ![Sports schedule](docs/screenshots/sports-schedule.jpg)<br>**Sports schedule**: games by day with channels | ![Profiles](docs/screenshots/profiles.jpg)<br>**Profiles**: who is watching? |
 | ![Settings](docs/screenshots/settings-overview.jpg)<br>**Settings**: grouped tiles with search | ![Design and color](docs/screenshots/design-and-color-standard.jpg)<br>**Design and color**: live preview next to the settings |
-| ![Your own look](docs/screenshots/style-top-menu.jpg)<br>**Your own look**: another design with the menu at the top |  |
+| ![Your own look](docs/screenshots/style-top-menu.jpg)<br>**Your own look**: another design with the menu at the top | ![Simple Mode](docs/screenshots/simple-mode.jpg)<br>**Simple Mode**: big tiles, no menu |
 
 **Phone remote**: the app is controlled from the phone browser on your Wi-Fi.
 
