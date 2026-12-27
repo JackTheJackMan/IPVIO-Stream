@@ -612,7 +612,13 @@ private suspend fun discoverCompute(
         val taste = S.taste(s.personal, profile, watched, similar)
         val ex = S.exclusions(history, s.useHistory, profile.disliked.map { it.tmdbKey }, s.personal, sessionIds, sessionKeys, adultOff)
         // A genre filter applies to the browse request only; "More like this" keeps to the seed's neighbours
-        val req = DiscoverLogic.Request(choice.mood, choice.time, choice.type, seed = System.nanoTime(), genre = if (seed == null) choice.genre else null)
+        // T-659: rating and year are filters of the browse request too
+        val req = DiscoverLogic.Request(
+            choice.mood, choice.time, choice.type, seed = System.nanoTime(), genre = if (seed == null) choice.genre else null,
+            rating = if (seed == null) choice.rating else DiscoverLogic.RatingChoice.ANY,
+            year = if (seed == null) choice.year else DiscoverLogic.YearChoice.ANY,
+            nowYear = java.util.Calendar.getInstance().get(java.util.Calendar.YEAR)
+        )
         // T-377: one title per name (two language versions with different TMDB matches) and none already shown by name
         var ranked = F.distinctTitles(DiscoverLogic.rank(cand, req, taste, ex), shown.titles)
         // Runtime top-up (plan section 3.3): only when the time matters, at most 30 cached detail requests

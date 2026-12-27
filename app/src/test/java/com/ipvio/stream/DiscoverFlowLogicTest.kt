@@ -27,7 +27,7 @@ class DiscoverFlowLogicTest {
     // ---- Back ----
 
     @Test fun back_walksTheFlowBackwards() {
-        assertEquals(F.Target(Stage.PICKER, 3), F.back(Stage.RESULTS, 0, picker = true))
+        assertEquals(F.Target(Stage.PICKER, 5), F.back(Stage.RESULTS, 0, picker = true))
         assertEquals(F.Target(Stage.PICKER, 2), F.back(Stage.PICKER, 3, picker = true))
         assertEquals(F.Target(Stage.PICKER, 0), F.back(Stage.PICKER, 1, picker = true))
         assertEquals(F.Target(Stage.WELCOME, 0), F.back(Stage.PICKER, 0, picker = true))

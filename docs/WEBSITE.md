@@ -29,6 +29,7 @@ A bug fix needs a row only when a page describes the old behaviour or a workarou
 
 | Task | Page | What to change |
 |---|---|---|
+| T-659 | guide pages about Discover (page names not checked) | Discover asks six questions now: rating and period are new, each with "Any" |
 | T-493 | `boomer-mode`, home page | The name on screen is now "Simple Mode". Keep the page name in the address |
 | T-493 | `autostart` | What to do when "Open setting" opens nothing: the app shows the way by hand, with the adb command |
 | T-483, T-492 | `google-drive`, `backup-transfer`, `app-slow` | Check the paths that start with "Settings > Memory": backup and Google Drive have moved |

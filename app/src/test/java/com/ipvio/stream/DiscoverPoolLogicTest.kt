@@ -112,15 +112,16 @@ class DiscoverPoolLogicTest {
         assertNull(DiscoverPoolLogic.decodeStamp(""))
         assertNull(DiscoverPoolLogic.decodeStamp("ipvio-discover-pool\t999\t1\ts\tf"))
         assertNull(DiscoverPoolLogic.decodeStamp("other\t1\t1\ts\tf"))
-        assertNull(DiscoverPoolLogic.decodeStamp("ipvio-discover-pool\t1\tx\ts\tf"))
-        val good = "id1\tm\t603\t28,12\t\t\t0\tG\tT"
+        assertNull(DiscoverPoolLogic.decodeStamp("ipvio-discover-pool\t2\tx\ts\tf"))
+        val good = "id1\tm\t603\t28,12\t\t\t0\tG\tT\t"
         val bad = listOf(
-            "id\tx\t603\t28\t\t\t0\tG\tT",      // type
-            "id\tm\tabc\t28\t\t\t0\tG\tT",      // tmdb id
-            "id\tm\t603\t\t\t\t0\tG\tT",        // no genre
-            "id\tm\t603\t28\tlong\t\t0\tG\tT",  // runtime
-            "id\tm\t603\t28\t\t8,1\t0\tG\tT",   // rating
-            "id\tm\t603\t28\t\t\t0\tG",         // field count
+            "id\tx\t603\t28\t\t\t0\tG\tT\t",    // type
+            "id\tm\tabc\t28\t\t\t0\tG\tT\t",    // tmdb id
+            "id\tm\t603\t\t\t\t0\tG\tT\t",      // no genre
+            "id\tm\t603\t28\tlong\t\t0\tG\tT\t", // runtime
+            "id\tm\t603\t28\t\t8,1\t0\tG\tT\t",  // rating
+            "id\tm\t603\t28\t\t\t0\tG\tT\tsoon", // year
+            "id\tm\t603\t28\t\t\t0\tG\tT",           // field count (format 1)
             ""
         )
         val got = DiscoverPoolLogic.decodeLines((bad + good).asSequence())
@@ -130,7 +131,7 @@ class DiscoverPoolLogicTest {
     }
 
     @Test fun cacheFile_readerStopsAtMax() {
-        val lines = (1..50).map { "id$it\tm\t$it\t28\t\t\t0\tG\tT" }
+        val lines = (1..50).map { "id$it\tm\t$it\t28\t\t\t0\tG\tT\t" }
         assertEquals(10, DiscoverPoolLogic.decodeLines(lines.asSequence(), max = 10).size)
     }
 

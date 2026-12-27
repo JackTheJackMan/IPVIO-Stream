@@ -6800,3 +6800,12 @@ B-601: its sentence "Queued downloads still go on after a restart of the app" is
 - Marker: `val hlsType = if (HlsLogic.isHls(clean))` in `app/src/main/java/com/ipvio/stream/PlayerStream.kt`
 - Test steps: 1. Add `https://iptv-org.github.io/iptv/languages/ron.m3u`. 2. Start a channel whose address is `rundle.tv/proxy5.php?src=….m3u8` (the diagnostics or the list file show the address): it plays if the server is up. 3. A normal `.m3u8` channel and an Xtream channel still play.
 - Status: JVM test `HlsLogicTest`; **not device tested**.
+
+### B-987 Discover asks for a minimum rating and a period (T-659)
+
+- Expected: the picker has six questions: genre, mood, time, type, "How well rated should it be?" (Any, 6 and up, 7 and up, 8 and up) and "From which period?" (Any, Last 2 years, 2020 and later, 2010s, 2000s, Before 2000). "Any" is preselected. A rating other than "Any" offers only titles with that TMDB rating and at least 20 votes; a period offers only titles with a year in it (series: first season). "Same as last time" keeps both answers; a choice stored before counts as "Any". With fewer than five results "Show any year" and then "Show any rating" widen the choice (after time, type and genre). "More like this" ignores rating and period. This changes B-430: six steps instead of four.
+- Marker: `enum class RatingChoice(val key: String, val min: Double?)` in `app/src/main/java/com/ipvio/stream/DiscoverLogic.kt`
+- Marker: `enum class YearChoice(val key: String)` in `app/src/main/java/com/ipvio/stream/DiscoverLogic.kt`
+- Marker: `4 -> chips(DiscoverLogic.RatingChoice.values().toList()` in `app/src/main/java/com/ipvio/stream/DiscoverFlow.kt`
+- Test steps: see `docs/tasks/T-659-discover-rating-and-year.md`.
+- Status: JVM tests `DiscoverRatingYearTest`; **not device tested**.

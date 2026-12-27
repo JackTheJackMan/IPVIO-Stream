@@ -9,7 +9,7 @@ import com.ipvio.stream.DiscoverScreenLogic.Stage
  * T-377: the guided Discover flow, pure part (no Android imports, JVM-testable). `DiscoverScreen.kt` and `DiscoverFlow.kt`
  * draw what these functions decide.
  *
- * The flow is: a short welcome screen, then one question per screen (genre, mood, time, type), then the results. Back walks
+ * The flow is: a short welcome screen, then one question per screen (genre, mood, time, type, rating, year), then the results. Back walks
  * the same way backwards. A title shown once in a Discover visit is not shown again in that visit ("Next", "More like this"
  * and a new choice), so the screen never cycles between the same two titles.
  *
@@ -36,7 +36,7 @@ object DiscoverFlowLogic {
     // ---- The step rail above each question ----
 
     /** The question of each step, in the order of [DiscoverScreenLogic.STEP_TITLES]. */
-    val QUESTIONS = listOf(Q_GENRE, Q_MOOD, Q_TIME, Q_TYPE)
+    val QUESTIONS = listOf(Q_GENRE, Q_MOOD, Q_TIME, Q_TYPE, Q_RATING, Q_YEAR)
 
     enum class RailState { DONE, CURRENT, NEXT }
 
@@ -55,11 +55,19 @@ object DiscoverFlowLogic {
         0 -> DiscoverScreenLogic.genreText(c.genre)
         1 -> DiscoverScreenLogic.moodText(c.mood)
         2 -> DiscoverScreenLogic.timeText(c.time)
-        else -> DiscoverScreenLogic.typeText(c.type)
+        3 -> DiscoverScreenLogic.typeText(c.type)
+        4 -> DiscoverScreenLogic.ratingText(c.rating)
+        else -> DiscoverScreenLogic.yearText(c.year)
     }
 
-    /** The four answers of [c] in step order (German keys), e.g. for the "Same as last time" line. */
-    fun summary(c: Choice): List<String> = List(DiscoverScreenLogic.STEPS) { answerText(it, c) }
+    /**
+     * The answers of [c] in step order (German keys), e.g. for the "Same as last time" line. T-659: rating and year only
+     * when chosen, so the line stays short.
+     */
+    fun summary(c: Choice): List<String> = List(4) { answerText(it, c) } + listOfNotNull(
+        DiscoverScreenLogic.ratingText(c.rating).takeIf { c.rating != DiscoverLogic.RatingChoice.ANY },
+        DiscoverScreenLogic.yearText(c.year).takeIf { c.year != DiscoverLogic.YearChoice.ANY }
+    )
 
     // ---- Never twice in one visit ----
 
@@ -180,7 +188,7 @@ object DiscoverFlowLogic {
     // ---- Texts (German dictionary keys, DictT377.kt) ----
 
     const val WELCOME_TITLE = "Was schauen wir heute?"
-    const val WELCOME_TEXT = "Vier kurze Fragen, dann sucht Discover dir fünf passende Titel aus deiner Playlist."
+    const val WELCOME_TEXT = "Ein paar kurze Fragen, dann sucht Discover dir fünf passende Titel aus deiner Playlist."
     const val WELCOME_LEARN = "Füttere dein Profil: Je mehr Titel du magst, merkst oder ablehnst, desto besser passen die Vorschläge zu dir."
     const val START = "Los geht's"
     const val LAST_AGAIN = "Wie zuletzt"
@@ -188,6 +196,8 @@ object DiscoverFlowLogic {
     const val Q_MOOD = "Wie ist deine Stimmung?"
     const val Q_TIME = "Wie viel Zeit hast du?"
     const val Q_TYPE = "Film oder Serie?"
+    const val Q_RATING = "Wie gut soll es bewertet sein?"
+    const val Q_YEAR = "Aus welcher Zeit?"
     const val HINT_BACK = "Zurück: vorherige Frage"
     const val CHANGE = "Neu wählen"
     const val STARTED_OVER = "Alle passenden Titel wurden schon gezeigt. Die Vorschläge beginnen von vorn."
@@ -198,6 +208,8 @@ object DiscoverFlowLogic {
     /** The new texts of T-377: each needs a row with all languages in `DictT377.kt` (test). */
     fun newTexts(): List<String> = listOf(
         WELCOME_TITLE, WELCOME_TEXT, WELCOME_LEARN, START, LAST_AGAIN,
-        Q_GENRE, Q_MOOD, Q_TIME, Q_TYPE, HINT_BACK, CHANGE, STARTED_OVER
+        Q_GENRE, Q_MOOD, Q_TIME, Q_TYPE, HINT_BACK, CHANGE, STARTED_OVER,
+        Q_RATING, Q_YEAR, "Bewertung", "ab 6", "ab 7", "ab 8", "Letzte 2 Jahre", "ab 2020", "Vor 2000",
+        DiscoverScreenLogic.WIDEN_RATING, DiscoverScreenLogic.WIDEN_YEAR
     )
 }

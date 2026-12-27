@@ -1,3 +1,9 @@
+## UPDATE 2026-12-27 - T-659 Discover rating and period, branch `claude/wonderful-edison-sbclo0`
+
+- Two more questions; pool cache format 2. B-987, TESTING T538, task file `T-659-discover-rating-and-year.md`.
+- 4,849 tests, 0 failed; debug build ok; check scripts clean. **Not device tested.** Next: device steps of the task file.
+- Next free: T-660, B-988, TESTING T539.
+
 ## UPDATE 2026-12-26 - T-658 phone remote at normal size, branch `claude/brave-albattani-sgaa64` (PR #577)
 
 - T-506 shrinking removed. B-786, TESTING T537. Looked at in Chromium with a stand-in page only. **Not device tested.**

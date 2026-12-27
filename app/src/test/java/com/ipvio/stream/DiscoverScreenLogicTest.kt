@@ -40,8 +40,10 @@ class DiscoverScreenLogicTest {
         assertEquals(1, L.nextStep(0))
         assertEquals(2, L.nextStep(1))
         assertEquals(3, L.nextStep(2))
-        assertNull(L.nextStep(3))
-        assertEquals(4, L.STEPS)
+        assertEquals(4, L.nextStep(3))
+        assertEquals(5, L.nextStep(4))
+        assertNull(L.nextStep(5))   // T-659: rating and year follow the type
+        assertEquals(6, L.STEPS)
         assertEquals(L.STEPS, L.STEP_TITLES.size)
     }
 

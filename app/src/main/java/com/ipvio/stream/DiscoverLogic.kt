@@ -172,6 +172,47 @@ object DiscoverLogic {
         }
     }
 
+    /** T-659: from this vote count on a TMDB rating is trusted by a [RatingChoice] other than any. */
+    const val MIN_VOTES = 20
+
+    /** T-659: the lowest TMDB rating the user accepts; [min] null = any. Keys are stable (stored in the last pick). */
+    enum class RatingChoice(val key: String, val min: Double?) {
+        ANY("r0", null), FROM_6("r6", 6.0), FROM_7("r7", 7.0), FROM_8("r8", 8.0);
+
+        fun accepts(rating: Double?, votes: Int): Boolean =
+            min == null || (rating != null && votes >= MIN_VOTES && rating >= min)
+
+        companion object {
+            fun of(key: String?): RatingChoice? = values().firstOrNull { it.key == key }
+        }
+    }
+
+    /**
+     * T-659: the years the user wants (series: the year of the first season). Keys are stable (stored in the last pick).
+     * [RECENT] is the current year and the one before it, so it does not go stale.
+     */
+    enum class YearChoice(val key: String) {
+        ANY("y0"), RECENT("yrecent"), FROM_2020("y2020"), Y2010S("y2010"), Y2000S("y2000"), BEFORE_2000("yold");
+
+        /** [now]: the current year. A title without a year only passes [ANY]. */
+        fun accepts(year: Int?, now: Int): Boolean {
+            if (this == ANY) return true
+            val y = year ?: return false
+            return when (this) {
+                ANY -> true
+                RECENT -> y >= now - 1
+                FROM_2020 -> y >= 2020
+                Y2010S -> y in 2010..2019
+                Y2000S -> y in 2000..2009
+                BEFORE_2000 -> y < 2000
+            }
+        }
+
+        companion object {
+            fun of(key: String?): YearChoice? = values().firstOrNull { it.key == key }
+        }
+    }
+
     /**
      * Why a title was picked. [key] is the stable text key; T-275d maps it to a dictionary row, nothing in the app shows
      * it yet. Order = priority when two parts are equally strong.
@@ -201,14 +242,18 @@ object DiscoverLogic {
         val votes: Int = 0,
         val group: String = "",
         val title: String = "",
-        val restricted: Boolean = false
+        val restricted: Boolean = false,
+        val year: Int? = null
     ) {
         /** The first TMDB genre, or [NO_GENRE]. */
         val mainGenre: Int get() = genreIds.firstOrNull() ?: NO_GENRE
     }
 
-    /** What the user picked. [seed] changes per request ("Surprise me" and ties). */
-    data class Request(val mood: Mood, val time: TimeSlot, val type: ContentType, val seed: Long = 0L, val genre: GenreChoice? = null)
+    /** What the user picked. [seed] changes per request ("Surprise me" and ties). [nowYear] is only read for [YearChoice.RECENT]. */
+    data class Request(
+        val mood: Mood, val time: TimeSlot, val type: ContentType, val seed: Long = 0L, val genre: GenreChoice? = null,
+        val rating: RatingChoice = RatingChoice.ANY, val year: YearChoice = YearChoice.ANY, val nowYear: Int = 0
+    )
 
     /**
      * What the engine knows about the user. All of it is ignored when [personal] is false.
@@ -357,7 +402,8 @@ object DiscoverLogic {
      */
     fun rank(all: List<Candidate>, req: Request, taste: Taste, ex: Exclusions): List<Scored> {
         val liked = LikedGenres(taste.likedGenres)
-        return filter(all, req.type, ex).filter { genreMatches(it, req.genre) }
+        return filter(all, req.type, ex)
+            .filter { genreMatches(it, req.genre) && req.rating.accepts(it.rating, it.votes) && req.year.accepts(it.year, req.nowYear) }
             .map { score(it, req, taste, liked) }
             .sortedWith(compareByDescending<Scored> { it.score }
                 .thenByDescending { jitter(req.seed, it.candidate.itemId) }

@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Discover asks two more questions: how well a title should be rated (from 6, 7 or 8 on TMDB) and from which period it should
+  be (last 2 years, from 2020, 2010s, 2000s, before 2000). "Any" is preselected. A rating choice only counts titles with at
+  least 20 votes. With too few results, "Show any year" and "Show any rating" widen the choice. "More like this" ignores both.
+  Discover rebuilds its title cache once (T-659, B-987). Not device tested.
 - Phone remote: the "Remote" tab has its normal size again. Since 1.6 it shrank the buttons so that everything fit on one screen; on a
   short screen it now scrolls instead (T-658, B-786). Not device tested.
 - Fixed: channels of M3U lists whose address is a relay script, such as `proxy5.php?src=….m3u8`, were not recognised as HLS and did

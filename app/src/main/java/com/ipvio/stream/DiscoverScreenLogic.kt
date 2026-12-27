@@ -3,8 +3,10 @@ package com.ipvio.stream
 import com.ipvio.stream.DiscoverLogic.ContentType
 import com.ipvio.stream.DiscoverLogic.GenreChoice
 import com.ipvio.stream.DiscoverLogic.Mood
+import com.ipvio.stream.DiscoverLogic.RatingChoice
 import com.ipvio.stream.DiscoverLogic.Scored
 import com.ipvio.stream.DiscoverLogic.TimeSlot
+import com.ipvio.stream.DiscoverLogic.YearChoice
 
 /**
  * T-275f: the picker and the results of the Discover screen, pure part (no Android imports, JVM-testable).
@@ -14,27 +16,47 @@ import com.ipvio.stream.DiscoverLogic.TimeSlot
  */
 object DiscoverScreenLogic {
 
-    // ---- The choice (mood, time, type) ----
+    // ---- The choice (genre, mood, time, type, rating, year) ----
 
-    /** [genre] null = any genre (T-275i). */
-    data class Choice(val mood: Mood, val time: TimeSlot, val type: ContentType, val genre: GenreChoice? = null)
+    /** [genre] null = any genre (T-275i). [rating] and [year] default to any (T-659). */
+    data class Choice(
+        val mood: Mood, val time: TimeSlot, val type: ContentType, val genre: GenreChoice? = null,
+        val rating: RatingChoice = RatingChoice.ANY, val year: YearChoice = YearChoice.ANY
+    )
 
     /** First visit without a stored choice: "Surprise me", any length, movies and series. */
     val DEFAULT = Choice(Mood.SURPRISE, TimeSlot.ANY, ContentType.BOTH)
 
-    /** Stored form of the last choice (`ipvio_discover`, key `last`): the three stable keys, e.g. `funny,u90,movies`. */
-    fun encodeChoice(c: Choice): String = c.mood.key + "," + c.time.key + "," + c.type.key + (c.genre?.let { "," + it.key } ?: "")
+    /**
+     * Stored form of the last choice (`ipvio_discover`, key `last`): the three stable keys, e.g. `funny,u90,movies`, then
+     * genre, rating and year, each only when it is not "any", e.g. `funny,u90,movies,comedy,r7,y2010`.
+     */
+    fun encodeChoice(c: Choice): String = listOfNotNull(
+        c.mood.key, c.time.key, c.type.key, c.genre?.key,
+        c.rating.takeIf { it != RatingChoice.ANY }?.key, c.year.takeIf { it != YearChoice.ANY }?.key
+    ).joinToString(",")
 
     /** Reads [encodeChoice]; a missing or broken value gives null. */
     fun decodeChoice(s: String?): Choice? {
         val p = s?.split(',') ?: return null
-        if (p.size != 3 && p.size != 4) return null
+        if (p.size < 3 || p.size > 6) return null
         val mood = Mood.of(p[0]) ?: return null
         val time = TimeSlot.of(p[1]) ?: return null
         val type = ContentType.of(p[2]) ?: return null
-        // T-275i: the fourth part (genre) is optional; a choice stored before it existed has no genre
-        val genre = if (p.size == 4) GenreChoice.of(p[3]) ?: return null else null
-        return Choice(mood, time, type, genre)
+        // T-275i, T-659: genre, rating and year are optional; a choice stored before they existed has none
+        var c = Choice(mood, time, type)
+        for (k in p.drop(3)) {
+            val genre = GenreChoice.of(k)
+            val rating = RatingChoice.of(k)
+            val year = YearChoice.of(k)
+            c = when {
+                genre != null && c.genre == null -> c.copy(genre = genre)
+                rating != null && c.rating == RatingChoice.ANY -> c.copy(rating = rating)
+                year != null && c.year == YearChoice.ANY -> c.copy(year = year)
+                else -> return null
+            }
+        }
+        return c
     }
 
     /**
@@ -49,8 +71,8 @@ object DiscoverScreenLogic {
 
     // ---- Picker flow (plan T-275, section 4: OK marks and goes to the next row, Up goes back, Back leaves) ----
 
-    /** Number of picker rows: mood, time, type. */
-    const val STEPS = 4
+    /** Number of picker questions: genre, mood, time, type, rating, year. */
+    const val STEPS = 6
 
     /** The row after [step], or null after the last row (then the results are computed). */
     fun nextStep(step: Int): Int? = if (step + 1 < STEPS) step + 1 else null
@@ -71,6 +93,8 @@ object DiscoverScreenLogic {
         c.time != TimeSlot.ANY -> c.copy(time = TimeSlot.ANY) to WIDEN_TIME
         c.type != ContentType.BOTH -> c.copy(type = ContentType.BOTH) to WIDEN_TYPE
         c.genre != null -> c.copy(genre = null) to WIDEN_GENRE
+        c.year != YearChoice.ANY -> c.copy(year = YearChoice.ANY) to WIDEN_YEAR
+        c.rating != RatingChoice.ANY -> c.copy(rating = RatingChoice.ANY) to WIDEN_RATING
         else -> null
     }
 
@@ -270,8 +294,24 @@ object DiscoverScreenLogic {
         ContentType.BOTH -> "Filme und Serien"
     }
 
-    /** Step titles of the picker rows (mood, time, type); the type row reuses an existing dictionary row. */
-    val STEP_TITLES = listOf("Genre", "Stimmung", "Zeit", "Typ")
+    fun ratingText(r: RatingChoice): String = when (r) {
+        RatingChoice.ANY -> "Egal"
+        RatingChoice.FROM_6 -> "ab 6"
+        RatingChoice.FROM_7 -> "ab 7"
+        RatingChoice.FROM_8 -> "ab 8"
+    }
+
+    fun yearText(y: YearChoice): String = when (y) {
+        YearChoice.ANY -> "Egal"
+        YearChoice.RECENT -> "Letzte 2 Jahre"
+        YearChoice.FROM_2020 -> "ab 2020"
+        YearChoice.Y2010S -> "2010er"
+        YearChoice.Y2000S -> "2000er"
+        YearChoice.BEFORE_2000 -> "Vor 2000"
+    }
+
+    /** Step titles of the picker questions (genre, mood, time, type, rating, year). */
+    val STEP_TITLES = listOf("Genre", "Stimmung", "Zeit", "Typ", "Bewertung", "Jahr")
 
     // Actions under the billboard. Play, My list, In my list and Next reuse existing dictionary rows.
     const val PLAY = "Abspielen"
@@ -289,6 +329,9 @@ object DiscoverScreenLogic {
     const val WIDEN_TYPE = "Filme und Serien zeigen"
     /** T-275i: drops the genre filter. */
     const val WIDEN_GENRE = "Alle Genres zeigen"
+    /** T-659: drop the year or the rating filter (rows in `DictT377.kt`). */
+    const val WIDEN_YEAR = "Jedes Jahr zeigen"
+    const val WIDEN_RATING = "Jede Bewertung zeigen"
     const val COVERAGE_LOW = "Erst wenige deiner Filme und Serien haben Daten von TMDB. Die Vorschläge kommen nur aus diesen Titeln."
     const val COVERAGE_LABEL = "Titel mit TMDB-Daten"
     const val NO_SIMILAR = "Keine ähnlichen Titel in deiner Playlist"
@@ -308,7 +351,7 @@ object DiscoverScreenLogic {
     const val PROFILE_EMPTY = "Noch nichts."
 
     /** Existing dictionary rows this screen reuses (not part of `DictT275.kt`). */
-    val REUSED = setOf("Action", "Familie", "Überrasch mich", "Egal", "Filme", "Serien", "Typ", PLAY, MY_LIST, IN_LIST, NEXT)
+    val REUSED = setOf("Action", "Familie", "Überrasch mich", "Egal", "Filme", "Serien", "Typ", "Bewertung", "Jahr", PLAY, MY_LIST, IN_LIST, NEXT)
 
     /** Every text of the picker and the results. */
     fun allTexts(): List<String> =

@@ -9,6 +9,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -53,7 +54,7 @@ import com.ipvio.stream.DiscoverScreenLogic.Choice
 import kotlinx.coroutines.withContext
 
 /*
- * T-377: the guided Discover flow. A short welcome screen, then one question per screen (genre, mood, time, type) under a
+ * T-377: the guided Discover flow. A short welcome screen, then one question per screen (genre, mood, time, type, rating, year) under a
  * step rail that fills with the answers, then the results (DiscoverScreen.kt). Everything is centred. The rules: DESIGN.md
  * 4.1 (pills and chips, white focus), 4.3 (steps joined by a line), 4.5 (ghost posters while pictures load), section 3
  * (focus 1.04, 160 ms, no glow). The decisions live in DiscoverFlowLogic.
@@ -218,7 +219,9 @@ internal fun DiscoverQuestion(choice: Choice, step: Int, forward: Boolean, busy:
                         0 -> chips(S.genreRow(true, choice.genre).first, choice.genre, S::genreText) { choice.copy(genre = it) }
                         1 -> chips(DiscoverLogic.Mood.values().toList(), choice.mood, S::moodText) { choice.copy(mood = it) }
                         2 -> chips(DiscoverLogic.TimeSlot.values().toList(), choice.time, S::timeText) { choice.copy(time = it) }
-                        else -> chips(DiscoverLogic.ContentType.values().toList(), choice.type, S::typeText) { choice.copy(type = it) }
+                        3 -> chips(DiscoverLogic.ContentType.values().toList(), choice.type, S::typeText) { choice.copy(type = it) }
+                        4 -> chips(DiscoverLogic.RatingChoice.values().toList(), choice.rating, S::ratingText) { choice.copy(rating = it) }
+                        else -> chips(DiscoverLogic.YearChoice.values().toList(), choice.year, S::yearText) { choice.copy(year = it) }
                     }
                 }
             }
@@ -246,19 +249,22 @@ private val RAIL_NODE get() = dpx(190)
 private val RAIL_DOT get() = dpx(40)
 
 /**
- * DESIGN.md 4.3 Steps: four numbers joined by a line. An answered step is an accent circle with its answer under it (so the
+ * DESIGN.md 4.3 Steps: numbers joined by a line. An answered step is an accent circle with its answer under it (so the
  * choice so far is always in view); the current one has a white ring; the next ones are hairline circles. Not focusable:
  * Back walks the questions.
  */
 @Composable
 private fun StepRail(current: Int, choice: Choice) {
-    Row(verticalAlignment = Alignment.Top) {
+    BoxWithConstraints(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
+      // T-659: six nodes are wider than a narrow screen: they share the width there
+      val node = minOf(RAIL_NODE, maxWidth / S.STEPS)
+      Row(verticalAlignment = Alignment.Top) {
         for (i in 0 until S.STEPS) {
             val st = F.railState(i, current)
-            Box(Modifier.width(RAIL_NODE)) {
+            Box(Modifier.width(node)) {
                 val y = RAIL_DOT / 2
-                if (i > 0) Box(Modifier.align(Alignment.TopStart).offset(y = y).width(RAIL_NODE / 2).height(1.dp).background(if (i <= current) AccentMark else DS.GlassLine))
-                if (i < S.STEPS - 1) Box(Modifier.align(Alignment.TopEnd).offset(y = y).width(RAIL_NODE / 2).height(1.dp).background(if (i < current) AccentMark else DS.GlassLine))
+                if (i > 0) Box(Modifier.align(Alignment.TopStart).offset(y = y).width(node / 2).height(1.dp).background(if (i <= current) AccentMark else DS.GlassLine))
+                if (i < S.STEPS - 1) Box(Modifier.align(Alignment.TopEnd).offset(y = y).width(node / 2).height(1.dp).background(if (i < current) AccentMark else DS.GlassLine))
                 Column(Modifier.align(Alignment.TopCenter), horizontalAlignment = Alignment.CenterHorizontally) {
                     Box(
                         Modifier.size(RAIL_DOT).clip(CircleShape)
@@ -283,11 +289,12 @@ private fun StepRail(current: Int, choice: Choice) {
                         },
                         fontSize = spx(17), fontWeight = if (st == F.RailState.NEXT) FontWeight.Normal else FontWeight.SemiBold,
                         maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center,
-                        modifier = Modifier.widthIn(max = RAIL_NODE - dpx(16))
+                        modifier = Modifier.widthIn(max = node - dpx(16))
                     )
                 }
             }
         }
+      }
     }
 }
 

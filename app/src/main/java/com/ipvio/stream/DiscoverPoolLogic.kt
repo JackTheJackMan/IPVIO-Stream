@@ -29,7 +29,7 @@ object DiscoverPoolLogic {
     const val REBUILD_GROWTH_ABS = 1_000
 
     /** Version of the cache file format. A file of another version is ignored and built again. */
-    const val FORMAT = 1
+    const val FORMAT = 2
 
     /** Folder under the app's files folder that holds the pool file (new, nothing else is stored there). */
     const val DIR = "discover"
@@ -52,7 +52,7 @@ object DiscoverPoolLogic {
      */
     fun candidate(
         itemId: String, tmdbId: Int, isTv: Boolean, genreIds: List<Int>, runtime: Int?, rating: Double?, votes: Int,
-        group: String, title: String
+        group: String, title: String, year: Int? = null
     ): Candidate? {
         if (tmdbId <= 0 || genreIds.isEmpty() || itemId.isEmpty()) return null
         return Candidate(
@@ -64,7 +64,8 @@ object DiscoverPoolLogic {
             rating = rating,
             votes = votes.coerceAtLeast(0),
             group = group,
-            title = title
+            title = title,
+            year = year?.takeIf { it > 0 }
         )
     }
 
@@ -131,8 +132,8 @@ object DiscoverPoolLogic {
 
     /**
      * The cache file: a header line `ipvio-discover-pool <FORMAT> <metaCount> <source> <filters>` (tab separated), then one
-     * line per candidate: item id, `t` or `m`, TMDB id, genre ids (comma separated), runtime, rating, votes, group, title.
-     * Empty runtime or rating = unknown. Tabs and line breaks inside group or title become spaces, so a line never breaks;
+     * line per candidate: item id, `t` or `m`, TMDB id, genre ids (comma separated), runtime, rating, votes, group, title,
+     * year. Empty runtime, rating or year = unknown. Tabs and line breaks inside group or title become spaces, so a line never breaks;
      * a title whose item id holds one is left out (the item id is the play id and is never changed).
      */
     fun encode(stamp: Stamp, pool: List<Candidate>): String = StringBuilder(64 + pool.size * 80).also { encodeTo(it, stamp, pool) }.toString()
@@ -148,7 +149,7 @@ object DiscoverPoolLogic {
             sb.append(c.itemId).append('\t').append(if (c.isTv) 't' else 'm').append('\t').append(id).append('\t')
                 .append(c.genreIds.joinToString(",")).append('\t').append(c.runtime?.toString() ?: "").append('\t')
                 .append(c.rating?.toString() ?: "").append('\t').append(c.votes.toString()).append('\t')
-                .append(clean(c.group)).append('\t').append(clean(c.title)).append('\n')
+                .append(clean(c.group)).append('\t').append(clean(c.title)).append('\t').append(c.year?.toString() ?: "").append('\n')
         }
     }
 
@@ -166,14 +167,15 @@ object DiscoverPoolLogic {
      */
     fun decodeLine(line: String): Candidate? {
         val p = line.split('\t')
-        if (p.size != 9) return null
+        if (p.size != 10) return null
         val isTv = when (p[1]) { "t" -> true; "m" -> false; else -> return null }
         val tmdbId = p[2].toIntOrNull() ?: return null
         val gids = p[3].split(',').mapNotNull { it.toIntOrNull() }
         val runtime = if (p[4].isEmpty()) null else p[4].toIntOrNull() ?: return null
         val rating = if (p[5].isEmpty()) null else p[5].toDoubleOrNull() ?: return null
         val votes = p[6].toIntOrNull() ?: return null
-        return candidate(p[0], tmdbId, isTv, gids, runtime, rating, votes, p[7], p[8])
+        val year = if (p[9].isEmpty()) null else p[9].toIntOrNull() ?: return null
+        return candidate(p[0], tmdbId, isTv, gids, runtime, rating, votes, p[7], p[8], year)
     }
 
     /** All candidate lines of a cache file body (without the header), at most [max]. */

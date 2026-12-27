@@ -166,7 +166,7 @@ object DiscoverPool {
     private fun add(col: L.Collector, i: Item): Boolean {
         if (i.kind != Kind.MOVIE && i.kind != Kind.SERIES) return false
         val m = MetaRepo.cached(i) ?: return false
-        val c = L.candidate(i.id, m.tmdbId, m.isTv, m.genreIds, m.runtime, m.rating, m.votes, i.group, i.title) ?: return false
+        val c = L.candidate(i.id, m.tmdbId, m.isTv, m.genreIds, m.runtime, m.rating, m.votes, i.group, i.title, m.year?.toIntOrNull() ?: i.year) ?: return false
         col.add(c, i.lang)
         return true
     }
