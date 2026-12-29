@@ -343,6 +343,8 @@ class PhoneImport(
     var crash: (() -> String?)? = null
     /** Phone search: answer a request under /api/<name> (JSON) or null = unknown. Set = the /r page is active. */
     var api: ((String, Map<String, String>) -> String?)? = null
+    internal var woodruffTrust: WoodruffTrustedPairing? = null
+    internal var woodruffChanged: (() -> Unit)? = null
     /** Import of an exported list file (file name, content); runs on the server thread, so the callback must post to the main thread itself. */
     var onList: ((String, ByteArray) -> Unit)? = null
     /** WireGuard configuration sent from the phone (text, checked by [VpnLogic.check] before the callback); set = the section appears on the page. Runs on the server thread, so the callback must post to the main thread itself. */
@@ -770,12 +772,37 @@ class PhoneImport(
             else -> {
                 val a = api
                 if (h.method == "GET" && a != null && h.path.startsWith("/api/") && h.path != "/api/type") {
-                    val c = codeOk(h.query["code"])
-                    if (c != 200) Reply(c, "{}".toByteArray(), "application/json; charset=utf-8")
-                    else {
-                        val j = a(h.path.removePrefix("/api/"), h.query)
-                        if (j == null) Reply(404, "{}".toByteArray(), "application/json; charset=utf-8")
-                        else Reply(200, j.toByteArray(Charsets.UTF_8), "application/json; charset=utf-8")
+                    val endpoint = h.path.removePrefix("/api/")
+                    val trust = woodruffTrust
+                    val json = "application/json; charset=utf-8"
+                    fun response(status: Int, value: String = "{}") = Reply(status, value.toByteArray(Charsets.UTF_8), json)
+                    when (endpoint) {
+                        "woodruff_challenge" -> {
+                            val nonce = trust?.challenge()
+                            if (nonce == null || h.query.isNotEmpty()) response(403)
+                            else response(200, "{\"nonce\":\"$nonce\"}")
+                        }
+                        "woodruff_enroll" -> {
+                            if (trust == null) response(404)
+                            else if (!trust.enrollmentAllowed()) response(403)
+                            else {
+                                val c = codeOk(h.query["code"])
+                                if (c != 200) response(c)
+                                else if (h.query.keys != setOf("code", "key") || !trust.enroll(h.query["key"].orEmpty())) response(400)
+                                else { woodruffChanged?.invoke(); response(200, "{\"ok\":true}") }
+                            }
+                        }
+                        else -> {
+                            val signed = "wr_nonce" in h.query || "wr_sig" in h.query
+                            val c = if (signed) {
+                                if (trust?.verify(endpoint, h.query) == true) 200 else 403
+                            } else codeOk(h.query["code"])
+                            if (c != 200) response(c)
+                            else {
+                                val j = a(endpoint, h.query - "wr_nonce" - "wr_sig")
+                                if (j == null) response(404) else response(200, j)
+                            }
+                        }
                     }
                 } else html(404, PhoneImportLogic.message(li, "bad"))
             }

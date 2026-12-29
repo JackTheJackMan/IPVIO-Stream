@@ -47,6 +47,8 @@ fun RemoteOverlay(modifier: Modifier = Modifier) {
     val focus = remember { FocusRequester() }
     val ip = remember { PhoneImport.localIp() }
     val server = remember { RemoteHub.start(ctx) }
+    var trustNotice by remember { mutableStateOf("") }
+    var confirmForget by remember { mutableStateOf(false) }
     fun close() { RemoteUi.show = false }
     PageWindow(::close) {
     // T-230 (C2): as soon as it can take the focus; T-601: inside the window, so the request starts when its content exists
@@ -83,6 +85,23 @@ fun RemoteOverlay(modifier: Modifier = Modifier) {
                     "Suche und starte Filme, Serien und Sender am Handy. Handy und Fernseher müssen im selben WLAN sein.",
                     color = Muted, fontSize = 15.sp
                 )
+            }
+            if (server != null) {
+                PillButton("Allow Woodruff TV pairing") {
+                    RemoteHub.allowTrustedTv()
+                    trustNotice = "Enter the code on Woodruff Home within two minutes."
+                    confirmForget = false
+                }
+                if (RemoteHub.trustedTv) {
+                    PillButton(if (confirmForget) "Confirm forget TV" else "Forget trusted TV") {
+                        if (!confirmForget) confirmForget = true
+                        else {
+                            trustNotice = if (RemoteHub.forgetTrustedTv()) "Trusted TV forgotten." else "Could not forget TV."
+                            confirmForget = false
+                        }
+                    }
+                }
+                if (trustNotice.isNotEmpty()) Text(trustNotice, color = Muted, fontSize = 15.sp, raw = true)
             }
             PillButton("Schließen", Modifier.focusRequester(focus)) { close() }
         }

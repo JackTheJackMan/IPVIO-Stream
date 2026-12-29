@@ -42,6 +42,18 @@ object RemoteHub {
         private set
     var server: PhoneImport? = null
         private set
+    var trustedTv by mutableStateOf(false)
+        private set
+    private var trust: WoodruffTrustedPairing? = null
+    private fun trustPrefs(ctx: Context) = ctx.getSharedPreferences("woodruff_trusted_tv", Context.MODE_PRIVATE)
+    fun hasRememberedTv(ctx: Context): Boolean = trustPrefs(ctx).contains("pub_${Profiles.active}")
+    fun allowTrustedTv() { trust?.allowEnrollment() }
+    fun forgetTrustedTv(): Boolean {
+        val ok = trust?.forget() == true
+        if (ok) trustedTv = false
+        return ok
+    }
+
 
     /** The running player while the screen is open (set by PlayerScreen). */
     @Volatile var player: Player? = null
@@ -100,6 +112,14 @@ object RemoteHub {
                 if (u != null) PlaylistStore.addAsync(c, u)
             }
         }
+        val prefs = trustPrefs(ctx)
+        val profileKey = "pub_${Profiles.active}"
+        val identity = WoodruffTrustedPairing(
+            { prefs.getString(profileKey, null) },
+            { key -> prefs.edit().apply { if (key == null) remove(profileKey) else putString(profileKey, key) }.commit() }
+        )
+        s.woodruffTrust = identity
+        s.woodruffChanged = { main.post { if (server === s) trustedTv = identity.hasKey() } }
         s.onList = { name, bytes -> main.post { appCtx?.let { ListImportApply.run(it, name, bytes) } } }
         // T-219: API keys from the phone remote (Setup > "API keys" opens /keys; the code is checked as on every page)
         s.onKeys = { keys -> main.post { appCtx?.let { Config.savePhoneKeys(it, keys); keysIn = keys; keysRev++ } } }
@@ -120,6 +140,8 @@ object RemoteHub {
         s.onEnd = { main.post { if (server === s) stop() } }
         if (!s.start()) return null
         server = s
+        trust = identity
+        trustedTv = identity.hasKey()
         PhoneGate.remote = s.gate   // T-655
         active = true
         return s
@@ -128,6 +150,8 @@ object RemoteHub {
     fun stop() {
         server?.stop()
         server = null
+        trust = null
+        trustedTv = false
         PhoneGate.remote = null
         active = false
     }

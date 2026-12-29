@@ -427,6 +427,8 @@ fun App(pick: Boolean = false) {
             else { AppSettings.init(c); Parental.init(c); LangFilter.init(c); Boomer.init(c); HomeLayout.init(c); BoomerLayout.init(c); StartKeys.reset(); picked = true }
         }
         else {
+            // Start only after an explicit remembered-TV enrollment, and only in the selected profile.
+            LaunchedEffect(Unit) { if (RemoteHub.hasRememberedTv(c)) RemoteHub.start(c) }
             // after the start: the playlist and the home screen come first (T-096: and a moment without keys)
             LaunchedEffect(Unit) { delay(StartupLogic.SPORT_ALERTS_DELAY_MS); StartQueue.runSettled(StartQueueLogic.RANK_SPORT) { runCatching { SportAlerts.run(c.applicationContext) } } }   // T-318c: the loop never ends: only its start is queued
             Box(Modifier.fillMaxSize()) {
