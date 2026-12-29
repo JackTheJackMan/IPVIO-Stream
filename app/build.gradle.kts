@@ -56,6 +56,7 @@ android {
             storePassword = keystore.getProperty("storePassword")
             keyAlias = keystore.getProperty("keyAlias")
             keyPassword = keystore.getProperty("keyPassword")
+            keystore.getProperty("storeType")?.let { storeType = it }
         }
     }
 
@@ -79,6 +80,16 @@ android {
                 // Rollback: set enable = false (this one line).
                 enable = true
             }
+        }
+        // A separately signed Woodruff edition. It updates in place with the owner's stable key,
+        // without replacing either the upstream app or the temporary debug pilot.
+        create("woodruff") {
+            initWith(getByName("release"))
+            applicationIdSuffix = ".woodruff"
+            manifestPlaceholders["appLabel"] = "Woodruff IPVIO"
+            matchingFallbacks += listOf("release")
+            if (hasKeystore) signingConfig = signingConfigs.getByName("release")
+            optimization { enable = true }
         }
         // T-318a: local measurement build. Optimized like the release (R8, not debuggable, baseline profile used), but signed with
         // the debug key and with the test app ID, so it installs next to the normal app and over the debug test app of the same CI

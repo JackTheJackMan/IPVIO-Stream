@@ -1,14 +1,11 @@
 package com.ipvio.stream
 
 import java.math.BigInteger
-import java.security.AlgorithmParameters
 import java.security.KeyFactory
 import java.security.PublicKey
 import java.security.SecureRandom
 import java.security.Signature
-import java.security.spec.ECGenParameterSpec
-import java.security.spec.ECPoint
-import java.security.spec.ECPublicKeySpec
+import java.security.spec.X509EncodedKeySpec
 
 /** Local TV identity: only its public key is stored here. PIN routes remain unchanged. */
 internal class WoodruffTrustedPairing(
@@ -23,11 +20,15 @@ internal class WoodruffTrustedPairing(
     @Synchronized fun hasKey(): Boolean = read()?.let { publicKey(it) != null } == true
     @Synchronized fun allowEnrollment() { allowUntil = clock() + 120_000 }
     @Synchronized fun enrollmentAllowed(): Boolean = allowUntil?.let { clock() < it } == true
-    @Synchronized fun enroll(key: String): Boolean {
-        if (!enrollmentAllowed() || publicKey(key) == null || !write(key)) return false
+    enum class Enrollment { OK, APPROVAL_REQUIRED, INVALID_KEY, SAVE_FAILED }
+    @Synchronized fun enroll(key: String): Boolean = enrollResult(key) == Enrollment.OK
+    @Synchronized fun enrollResult(key: String): Enrollment {
+        if (!enrollmentAllowed()) return Enrollment.APPROVAL_REQUIRED
+        if (publicKey(key) == null) return Enrollment.INVALID_KEY
+        if (!runCatching { write(key) }.getOrDefault(false)) return Enrollment.SAVE_FAILED
         pending.clear()
         allowUntil = null
-        return true
+        return Enrollment.OK
     }
     @Synchronized fun forget(): Boolean {
         if (!write(null)) return false
@@ -79,15 +80,16 @@ internal class WoodruffTrustedPairing(
         private fun publicKey(s: String): PublicKey? = runCatching {
             val b = fromHex(s, 65, 65) ?: return null
             if (b[0] != 4.toByte()) return null
-            val params = AlgorithmParameters.getInstance("EC").apply { init(ECGenParameterSpec("secp256r1")) }
-                .getParameterSpec(java.security.spec.ECParameterSpec::class.java)
-            val point = ECPoint(BigInteger(1, b.copyOfRange(1, 33)), BigInteger(1, b.copyOfRange(33, 65)))
-            // Validate the point even on providers that accept malformed public keys.
-            val p = (params.curve.field as java.security.spec.ECFieldFp).p
-            val x = point.affineX; val y = point.affineY
-            if (x >= p || y >= p || y.multiply(y).mod(p) !=
-                x.multiply(x).multiply(x).add(params.curve.a.multiply(x)).add(params.curve.b).mod(p)) return null
-            KeyFactory.getInstance("EC").generatePublic(ECPublicKeySpec(point, params))
+            // Fire OS 6 / Android API 25 providers may not implement EC AlgorithmParameters
+            // or accept explicit ECPublicKeySpec. Import the standard named-curve SPKI instead.
+            val prime = BigInteger("ffffffff00000001000000000000000000000000ffffffffffffffffffffffff", 16)
+            val curveB = BigInteger("5ac635d8aa3a93e7b3ebbd55769886bc651d06b0cc53b0f63bce3c3e27d2604b", 16)
+            val x = BigInteger(1, b.copyOfRange(1, 33))
+            val y = BigInteger(1, b.copyOfRange(33, 65))
+            if (x >= prime || y >= prime || y.multiply(y).mod(prime) !=
+                x.multiply(x).multiply(x).subtract(x.multiply(BigInteger.valueOf(3))).add(curveB).mod(prime)) return null
+            val spkiPrefix = fromHex("3059301306072a8648ce3d020106082a8648ce3d030107034200", 26, 26) ?: return null
+            KeyFactory.getInstance("EC").generatePublic(X509EncodedKeySpec(spkiPrefix + b))
         }.getOrNull()
     }
 }

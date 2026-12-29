@@ -784,12 +784,17 @@ class PhoneImport(
                         }
                         "woodruff_enroll" -> {
                             if (trust == null) response(404)
-                            else if (!trust.enrollmentAllowed()) response(403)
+                            else if (!trust.enrollmentAllowed()) response(403, "{\"error\":\"approval_required\"}")
                             else {
                                 val c = codeOk(h.query["code"])
-                                if (c != 200) response(c)
-                                else if (h.query.keys != setOf("code", "key") || !trust.enroll(h.query["key"].orEmpty())) response(400)
-                                else { woodruffChanged?.invoke(); response(200, "{\"ok\":true}") }
+                                if (c != 200) response(c, "{\"error\":\"pin_rejected\"}")
+                                else if (h.query.keys != setOf("code", "key")) response(400, "{\"error\":\"invalid_request\"}")
+                                else when (trust.enrollResult(h.query["key"].orEmpty())) {
+                                    WoodruffTrustedPairing.Enrollment.OK -> { woodruffChanged?.invoke(); response(200, "{\"ok\":true}") }
+                                    WoodruffTrustedPairing.Enrollment.APPROVAL_REQUIRED -> response(403, "{\"error\":\"approval_required\"}")
+                                    WoodruffTrustedPairing.Enrollment.INVALID_KEY -> response(400, "{\"error\":\"public_key_invalid\"}")
+                                    WoodruffTrustedPairing.Enrollment.SAVE_FAILED -> response(500, "{\"error\":\"save_failed\"}")
+                                }
                             }
                         }
                         else -> {
